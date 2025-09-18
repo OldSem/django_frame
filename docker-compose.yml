@@ -1,0 +1,82 @@
+version: "3.11"
+
+services:
+  local_db:
+    env_file:
+      - config/docker/.env
+    image: postgis/postgis:16-3.4-alpine
+    container_name: {{project}}_postgis
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  #redis:
+  #  image: redis:latest
+  #  container_name: {{project}}_redis
+  #  ports:
+  #    - "6379:6379"
+
+  web:
+    build: .
+    container_name: {{project}}_django
+    image: {{project}}_django:latest
+
+    volumes:
+      - .:/app
+    expose:
+      - "8000"
+    depends_on:
+      - local_db
+    env_file:
+      - config/docker/.env
+
+  #daphne:
+  #  container_name: {{project}}_daphne
+  #  image: {{project}}_django:latest
+    # command: gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker --bind unix:/tmp/uvicorn.sock
+  #  command: daphne -u /tmp/daphne.sock config.asgi:application
+  #  volumes:
+  #    - .:/app
+  #  depends_on:
+  #    - local_db
+  #  env_file:
+  #    - config/docker/.env
+  #  ports:
+  #    - "8001:8001"
+
+  #celery:
+  #  container_name: {{project}}_celery
+  #  image: {{project}}_django:latest
+  #  command: celery -A config worker --loglevel=info --concurrency=1
+  #  volumes:
+  #    - .:/app
+  #  depends_on:
+  #    - local_db
+  #    - redis
+  #  env_file:
+  #    - config/docker/.env
+
+  #celery_beat:
+  #  container_name: {{project}}_celery_beat
+  #  image: {{project}}_django:latest
+  #  command: celery -A config beat --loglevel=info
+  #  volumes:
+  #    - .:/app
+  #  depends_on:
+  #    - local_db
+  #    - redis
+  #  env_file:
+  #    - config/docker/.env
+
+  nginx:
+    container_name: {{project}_nginx
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - ./static:/static/
+      - ./log/nginx:/var/log/nginx
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
